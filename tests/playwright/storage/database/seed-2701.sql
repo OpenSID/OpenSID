@@ -1056,3 +1056,6 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
+-- Identitas desa REKAAN. Tanpa kode_desa, halaman upgrade database dialihkan ke Identitas Desa (00-upgrade-database.spec.ts).
+-- Setiap nama WAJIB memuat "Contoh": Tracker::abaikan() membatalkan kiriman untuk nama itu (lapis kedua selain enable_track=0).
+UPDATE `config` SET `nama_desa`='Desa Contoh', `kode_desa`='9999999999', `nama_kecamatan`='Kecamatan Contoh', `kode_kecamatan`='999999', `nama_kabupaten`='Kabupaten Contoh', `kode_kabupaten`='9999', `nama_propinsi`='Provinsi Contoh', `kode_propinsi`='99';

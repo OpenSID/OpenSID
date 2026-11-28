@@ -30,13 +30,10 @@ test.describe('Smoke boot', () => {
     await page.getByPlaceholder('Kata sandi').fill(process.env.PLAYWRIGHT_AUTH_PASSWORD || 'Admin$123');
     await page.getByRole('button', { name: 'Masuk' }).first().click();
 
-    // Fixture desa punya kode_desa kosong -> redirect ke Identitas Desa adalah
-    // bukti PALING KUAT bahwa login sukses: halaman itu sendiri ada di balik
-    // middleware admin (butuh sesi isAdmin). Kalau event Login gagal
-    // tersambung ke sesi CI3, request ini akan balik ke form login, bukan ke
-    // halaman admin manapun (identitas_desa ATAU dashboard siteman biasa,
-    // tergantung kelengkapan data desa fixture).
-    await expect(page).toHaveURL(/siteman|identitas_desa/);
+    // Fixture memuat identitas desa rekaan -> login yang sukses berakhir di Beranda. Halaman itu ada di
+    // balik middleware admin (butuh sesi isAdmin). Kalau event Login gagal tersambung ke sesi CI3,
+    // permintaan ini balik ke form login, bukan ke halaman admin.
+    await expect(page).toHaveURL(/\/beranda/);
     await expect(page.getByPlaceholder('Nama pengguna')).toHaveCount(0);
   });
 });
