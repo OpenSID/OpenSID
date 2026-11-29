@@ -38,6 +38,7 @@
 use App\Traits\Migrator;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
 return new class () extends Migration {
@@ -49,6 +50,7 @@ return new class () extends Migration {
     public function up(): void
     {
         $this->tambahTabelBaseLinesDanKolomPekerjaMigran();
+        $this->pindaiTemaBaru();
     }
 
     /**
@@ -69,6 +71,20 @@ return new class () extends Migration {
             Schema::table('tweb_penduduk', static function (Blueprint $table) {
                 $table->string('pekerja_migran')->nullable()->after('adat');
             });
+        }
+    }
+
+    private function pindaiTemaBaru(): void
+    {
+        try {
+            if (! function_exists('theme_scan')) {
+                get_instance()->load->helper('theme');
+            }
+
+            theme_scan();
+        } catch (Exception $e) {
+            // Log error tapi jangan crash migration
+            Log::error('Pindai tema gagal pada Migrasi_2026051571: ' . $e->getMessage());
         }
     }
 };
