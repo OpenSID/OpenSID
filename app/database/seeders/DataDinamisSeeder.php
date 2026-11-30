@@ -254,8 +254,8 @@ class DataDinamisSeeder extends Seeder
     {
         theme_scan();
 
-        // Update menggunakan tema wira
-        (new ActivateTheme())->handle('wira');
+        // Update menggunakan tema esensi (tema Wira tidak dibundel di Umum)
+        (new ActivateTheme())->handle('esensi');
     }
 
     protected function klasifikasiSurat()
