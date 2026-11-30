@@ -166,6 +166,10 @@ class Database
         }
         $password = $this->databaseOption['password'];
         if (strlen((string) $password) < 80 && ! $this->ci->session->has_userdata('instalasi')) {
+            // Pemasangan baru mengganti desa/app_key di tengah permintaan. Muat ulang kuncinya supaya kata sandi
+            // dienkripsi dengan kunci yang akan dibaca permintaan berikutnya (T47).
+            config(['app.key' => env('APP_KEY') ?: get_app_key()]);
+            app()->forgetInstance('encrypter');
             updateConfigFile('password', encrypt($password));
         }
 
