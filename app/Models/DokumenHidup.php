@@ -143,6 +143,49 @@ class DokumenHidup extends BaseModel
         return $query;
     }
 
+    /**
+     * Ekspresi SQL tahun pengundangan peraturan desa (Buku Lembaran dan Berita Desa).
+     *
+     * Urutan sumber tanggal: tgl_lembaran_desa, lalu tgl_berita_desa, lalu tgl_ditetapkan
+     * (untuk dokumen yang tanggal diundangkannya belum diisi). Tanggal disimpan di kolom
+     * attr (JSON) dengan format DD-MM-YYYY; format YYYY-MM-DD juga ditangani.
+     */
+    public static function sqlTahunDiundangkan(): string
+    {
+        $tanggal = static fn (string $kunci): string => "NULLIF(NULLIF(TRIM(JSON_UNQUOTE(JSON_EXTRACT(attr, '$.{$kunci}'))), ''), 'null')";
+
+        $sumber = 'COALESCE(' . $tanggal('tgl_lembaran_desa') . ', ' . $tanggal('tgl_berita_desa') . ', ' . $tanggal('tgl_ditetapkan') . ')';
+
+        return "(CASE WHEN {$sumber} REGEXP '^[0-9]{4}-' THEN LEFT({$sumber}, 4) ELSE RIGHT({$sumber}, 4) END)";
+    }
+
+    /**
+     * Filter dokumen berdasarkan tahun pengundangan, bukan tahun unggah.
+     *
+     * @param mixed $query
+     * @param mixed $tahun
+     */
+    public function scopeTahunDiundangkan($query, $tahun)
+    {
+        return $query->whereRaw(self::sqlTahunDiundangkan() . ' = ?', [(string) $tahun]);
+    }
+
+    /**
+     * Tahun pengundangan paling awal, atau null jika belum ada.
+     *
+     * @param mixed $query
+     */
+    public function scopeTahunDiundangkanAwal($query): ?int
+    {
+        $ekspresi = self::sqlTahunDiundangkan();
+
+        $tahun = $query->whereRaw("{$ekspresi} REGEXP '^[0-9]{4}$'")
+            ->selectRaw("MIN({$ekspresi}) AS tahun_awal")
+            ->value('tahun_awal');
+
+        return $tahun ? (int) $tahun : null;
+    }
+
     public function isActive(): bool
     {
         return $this->attributes['enabled'] == self::ENABLE;

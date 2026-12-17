@@ -163,7 +163,8 @@ class Lembaran_desa extends Admin_Controller
 
     public function dialog($aksi = 'cetak')
     {
-        $tahunAwal = Dokumen::tahun()->pluck('tahun')->min() ?? date('Y');
+        // Buku Lembaran disusun per tahun pengundangan, bukan tahun unggah
+        $tahunAwal = DokumenHidup::peraturanDesa(3)->tahunDiundangkanAwal() ?? date('Y');
 
         $data['list_tahun'] = collect(tahun($tahunAwal))->map(static fn ($tahun) => ['tahun' => $tahun]);
 
@@ -175,9 +176,12 @@ class Lembaran_desa extends Admin_Controller
 
     public function cetak($aksi = '')
     {
-        $query = datatables(DokumenHidup::PeraturanDesa(3)->when($this->request['tahun'], function ($q) {
-        $q->whereYear('tgl_upload', $this->request['tahun']);
-    }));
+        $tahun = $this->request['tahun'];
+
+        // Saring berdasarkan tahun pengundangan, bukan tahun unggah (tgl_upload)
+        $query = datatables(DokumenHidup::peraturanDesa(3)->when($tahun, static function ($q) use ($tahun): void {
+            $q->tahunDiundangkan($tahun);
+        }));
 
         $data         = $this->modal_penandatangan();
         $data['aksi'] = $aksi;
@@ -193,7 +197,8 @@ class Lembaran_desa extends Admin_Controller
         $data['file']      = 'Lembaran Desa';
         $data['isi']       = 'admin.dokumen.lembaran_desa.cetak';
         $data['letak_ttd'] = ['1', '1', '2'];
-        $data['tgl_cetak'] = $this->request['tahun'];
+        $data['tahun']     = $tahun;
+        $data['tgl_cetak'] = $tahun;
 
         return view('admin.layouts.components.format_cetak', $data);
     }
