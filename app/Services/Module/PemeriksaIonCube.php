@@ -175,11 +175,17 @@ final class PemeriksaIonCube
      * dan me-`require` SETIAP `Routes/web.php` modul tanpa melewati penjaga boot. Berkas terenkripsi tanpa Loader mematikan seluruh situs,
      * jadi modul terenkripsi dibuang dari daftar saat Loader tak ada (penentuan memakai manifest/provider saja, tak bergantung urutan boot).
      *
-     * @param  array<int, string>  $berkas
+     * `glob()` mengembalikan `false` saat gagal; itu diperlakukan sebagai daftar kosong.
+     *
+     * @param  array<int, string>|false  $berkas
      * @return list<string>
      */
-    public static function saringRute(array $berkas): array
+    public static function saringRute(array|false $berkas): array
     {
+        if ($berkas === false) {
+            return [];
+        }
+
         if (self::loaderTersedia()) {
             return array_values($berkas);
         }
