@@ -151,7 +151,12 @@ class AuthenticatedSessionController extends Web_Controller
             }
         } elseif ($request->has('tag_id_card')) {
             // Login menggunakan E-KTP tanpa password
-            $this->authenticateEktp($request);
+            $respons = $this->authenticateEktp($request);
+
+            // Kartu tidak dikenal / rate limit: hentikan, jangan lanjut seolah login berhasil
+            if ($respons !== null) {
+                return $respons;
+            }
         }
 
         $this->session->sess_regenerate();
