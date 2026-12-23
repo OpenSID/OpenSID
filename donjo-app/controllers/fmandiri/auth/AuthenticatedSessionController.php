@@ -151,7 +151,12 @@ class AuthenticatedSessionController extends Web_Controller
             }
         } elseif ($request->has('tag_id_card')) {
             // Login menggunakan E-KTP tanpa password
-            $this->authenticateEktp($request);
+            $respons = $this->authenticateEktp($request);
+
+            // Kartu tidak dikenal / rate limit: hentikan, jangan lanjut seolah login berhasil
+            if ($respons !== null) {
+                return $respons;
+            }
         }
 
         $this->session->sess_regenerate();
@@ -199,7 +204,8 @@ class AuthenticatedSessionController extends Web_Controller
         }
 
         $is_anjungan = false;
-        if ($uuid) {
+        // Tanpa modul Anjungan (add-on tidak terpasang atau diblokir PemeriksaIonCube) kelasnya tidak ada
+        if ($uuid && class_exists(Anjungan::class)) {
             // Cek ke database apakah UUID ini valid dan tipenya adalah ANJUNGAN
             $anjungan = Anjungan::where('uuid', $uuid)
                 ->whereJsonContains('tipe', Anjungan::ANJUNGAN)
