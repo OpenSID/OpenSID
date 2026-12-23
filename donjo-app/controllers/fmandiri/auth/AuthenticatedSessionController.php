@@ -199,7 +199,8 @@ class AuthenticatedSessionController extends Web_Controller
         }
 
         $is_anjungan = false;
-        if ($uuid) {
+        // Tanpa modul Anjungan (add-on tidak terpasang atau diblokir PemeriksaIonCube) kelasnya tidak ada
+        if ($uuid && class_exists(Anjungan::class)) {
             // Cek ke database apakah UUID ini valid dan tipenya adalah ANJUNGAN
             $anjungan = Anjungan::where('uuid', $uuid)
                 ->whereJsonContains('tipe', Anjungan::ANJUNGAN)
