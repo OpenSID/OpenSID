@@ -39,9 +39,10 @@ if (! defined('BASEPATH')) exit('No direct script access allowed');
 
     define('MAX_ANGGOTA_F101', 10);
     
-    $semuaAnggota = App\Models\PendudukSaja::where('id_kk', $individu['id_kk'])->get();
+    // Penduduk tanpa KK tidak punya anggota keluarga; where id_kk null akan mengambil penduduk lain.
+    $semuaAnggota = $individu['id_kk'] ? App\Models\PendudukSaja::where('id_kk', $individu['id_kk'])->get() : collect();
     $anggota      = $semuaAnggota->toArray();    
 
     $individu['jumlah_anggota'] = str_pad(count($anggota), 2, '0', STR_PAD_LEFT);
 
-    $kepala_keluarga = collect($anggota)->firstWhere('kk_level', 1);
+    $kepala_keluarga = collect($anggota)->firstWhere('kk_level', 1) ?? ['nama' => '', 'alamat' => '', 'rt' => '', 'rw' => '', 'email' => ''];
