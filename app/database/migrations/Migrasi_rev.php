@@ -37,7 +37,6 @@
 
 use App\Traits\Migrator;
 use App\Enums\StatusEnum;
-use Database\Seeders\KeuanganTemplateSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Migrations\Migration;
@@ -64,56 +63,7 @@ return new class () extends Migration {
             DB::table('program')->update(['publikasi' => StatusEnum::YA]);
         }
 
-        $this->perbaikiTemplateKeuangan();
-
         cache()->forget('identitas_desa');
-    }
-
-    /**
-     * Instalasi baru 2701 beta menyimpan UUID acak sebagai kode template keuangan.
-     * Kode asli tidak pernah sepanjang 36 karakter, jadi baris itu aman diganti.
-     */
-    protected function perbaikiTemplateKeuangan(): void
-    {
-        if (! Schema::hasTable('keuangan_template')) {
-            return;
-        }
-
-        $rusak = DB::table('keuangan_template')->whereRaw('length(uuid) = 36');
-
-        if ((clone $rusak)->doesntExist()) {
-            return;
-        }
-
-        DB::transaction(static function () use ($rusak): void {
-            $tahunDesa = DB::table('keuangan')
-                ->whereRaw('length(template_uuid) = 36')
-                ->distinct()
-                ->get(['config_id', 'tahun']);
-
-            // Baris keuangan yang menunjuk kode rusak ikut terhapus lewat foreign key.
-            DB::table('keuangan')->whereRaw('length(template_uuid) = 36')->delete();
-            $rusak->delete();
-
-            (new KeuanganTemplateSeeder())->run();
-
-            $kode = DB::table('keuangan_template')->pluck('uuid');
-
-            foreach ($tahunDesa as $desa) {
-                $sudahAda = DB::table('keuangan')
-                    ->where('config_id', $desa->config_id)
-                    ->where('tahun', $desa->tahun)
-                    ->pluck('template_uuid');
-
-                DB::table('keuangan')->insert($kode->diff($sudahAda)->map(static fn ($uuid): array => [
-                    'config_id'     => $desa->config_id,
-                    'template_uuid' => $uuid,
-                    'tahun'         => $desa->tahun,
-                    'created_at'    => now(),
-                    'updated_at'    => now(),
-                ])->values()->all());
-            }
-        });
     }
 
     /**

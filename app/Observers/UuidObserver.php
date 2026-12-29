@@ -46,9 +46,6 @@ class UuidObserver
 {
     public function creating(Model $model): void
     {
-        // Kode yang sudah diisi (misalnya template keuangan) tidak boleh ditimpa.
-        if ($model->uuid === null || $model->uuid === '') {
-            $model->uuid = Str::uuid();
-        }
+        $model->uuid = Str::uuid();
     }
 }
