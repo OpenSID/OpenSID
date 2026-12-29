@@ -42,7 +42,8 @@ use App\Enums\StatusDasarEnum;
 define('MAX_ANGGOTA_F116', 10);
 define('MAX_ANGGOTA_F101', 10);
 
-$semuaAnggota = App\Models\PendudukSaja::where('id_kk', $individu['id_kk'])->hidup(StatusDasarEnum::HIDUP)->get();
+// Penduduk tanpa KK tidak punya anggota keluarga; where id_kk null akan mengambil penduduk lain.
+$semuaAnggota = $individu['id_kk'] ? App\Models\PendudukSaja::where('id_kk', $individu['id_kk'])->hidup(StatusDasarEnum::HIDUP)->get() : collect();
 $anggota      = $semuaAnggota->toArray();
 $anggota_ikut = $semuaAnggota->filter(static fn($q) => !$q->isKepalaKeluarga())->values();
 

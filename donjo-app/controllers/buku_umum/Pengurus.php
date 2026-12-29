@@ -72,9 +72,17 @@ class Pengurus extends Admin_Controller
     protected static function jabatanValidate($request = [], $id = null)
     {
         return [
-            'nama'    => strip_tags((string) $request['nama']),
+            'nama'    => trim(strip_tags((string) $request['nama'])),
             'tupoksi' => strip_tags((string) $request['tupoksi']),
         ];
+    }
+
+    protected static function namaJabatanDipakai(string $nama, $kecuali = null): bool
+    {
+        return RefJabatan::where('nama', $nama)
+            ->when($kecuali, static fn ($query) => $query->where('id', '!=', $kecuali))
+            ->dontCache()
+            ->exists();
     }
 
     public function index(): void
@@ -574,7 +582,13 @@ class Pengurus extends Admin_Controller
     {
         isCan('u');
 
-        if (RefJabatan::create(static::jabatanValidate($this->request))) {
+        $input = static::jabatanValidate($this->request);
+
+        if (static::namaJabatanDipakai($input['nama'])) {
+            redirect_with('error', 'Nama jabatan sudah ada', 'pengurus/jabatan');
+        }
+
+        if (RefJabatan::create($input)) {
             redirect_with('success', 'Berhasil Tambah Data', 'pengurus/jabatan');
         }
         redirect_with('error', 'Gagal Tambah Data', 'pengurus/jabatan');
@@ -589,6 +603,11 @@ class Pengurus extends Admin_Controller
 
         if (isKelurahan() && in_array($jabatan->id, $this->refJabatan)) {
             $input['nama'] = $jabatan->nama;
+        }
+
+        // Hanya saat nama diganti, agar data kembar yang sudah ada tetap bisa diubah tupoksinya.
+        if ($input['nama'] !== $jabatan->nama && static::namaJabatanDipakai($input['nama'], $jabatan->id)) {
+            redirect_with('error', 'Nama jabatan sudah ada', 'pengurus/jabatan');
         }
 
         if ($jabatan->update($input)) {

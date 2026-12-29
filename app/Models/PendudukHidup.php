@@ -380,9 +380,8 @@ class PendudukHidup extends BaseModel
     {
         $query->whereNull('id_kk')->where('status', 1);
 
-        if ($shdk) {
-            $query->where(static fn ($q) => $q->where('kk_level', '!=', SHDKEnum::KEPALA_KELUARGA)->orWhereNull('kk_level'));
-        } else {
+        // $shdk: daftar gabung ke KK. Bekas kepala keluarga yang sudah tanpa KK juga harus bisa dipilih.
+        if (! $shdk) {
             $query->where(static fn ($q) => $q->where('kk_level', SHDKEnum::KEPALA_KELUARGA)->orWhereNull('kk_level'));
         }
 

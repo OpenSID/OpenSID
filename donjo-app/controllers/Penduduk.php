@@ -913,7 +913,7 @@ class Penduduk extends Admin_Controller
     {
         isCan('u');
         if (! data_lengkap()) {
-            redirect_with('information', __('panduan.data_lengkap'));
+            redirect_with('information', __('panduan.data_belum_lengkap'));
         }
         akun_demo($id);
 

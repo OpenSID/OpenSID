@@ -344,6 +344,11 @@ class MY_Controller extends CI_Controller
      */
     private function cekAnjungan(): array
     {
+        // Tanpa modul Anjungan tidak ada perangkat yang boleh dianggap anjungan, walau datanya aktif.
+        if (! class_exists(\Modules\Anjungan\Models\Anjungan::class)) {
+            return [];
+        }
+
         $macAddress   = $this->session->mac_address;
         $anjunganUuid = $this->session->anjungan_uuid;
 

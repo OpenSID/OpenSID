@@ -37,6 +37,7 @@
 
 namespace App\Models;
 
+use App\Enums\SHDKEnum;
 use App\Enums\StatusPendudukEnum;
 
 defined('BASEPATH') || exit('No direct script access allowed');
@@ -68,12 +69,25 @@ class PendudukSaja extends Penduduk
         return in_array($cek, $tagIdCard);
     }
 
+    /**
+     * Tanpa KK, pencarian dengan id_kk kosong akan mengembalikan penduduk lain,
+     * jadi hanya pemohon sendiri yang boleh menjadi kepala keluarganya.
+     */
+    private static function kepalaKeluargaDari(?self $penduduk): ?self
+    {
+        if (! $penduduk?->id_kk) {
+            return $penduduk?->kk_level == SHDKEnum::KEPALA_KELUARGA ? $penduduk : null;
+        }
+
+        return self::kepalaKeluarga()->where('id_kk', $penduduk->id_kk)->first();
+    }
+
     public function dataPribadi($id)
     {
         $penduduk                      = self::with(['wilayah', 'keluarga' => static fn ($q) => $q->withOnly([])])->find($id);
         $data                          = $penduduk->toArray();
         $data['hubungan']              = $penduduk->penduduk_hubungan;
-        $data['kepala_kk']             = PendudukSaja::kepalaKeluarga()->where('id_kk', $penduduk->id_kk)->first()?->nama;
+        $data['kepala_kk']             = self::kepalaKeluargaDari($penduduk)?->nama;
         $data['gol_darah']             = $penduduk->golongan_darah;
         $data['pendidikan']            = $penduduk->pendidikan_kk;
         $data['status']                = StatusPendudukEnum::valueOf($penduduk->status);
@@ -181,7 +195,7 @@ class PendudukSaja extends Penduduk
     public function dataSurat($id)
     {
         $penduduk       = self::with(['wilayah', 'keluarga' => static fn ($q) => $q->withOnly([])])?->find($id);
-        $kepalakeluarga = self::kepalaKeluarga()->where('id_kk', $penduduk?->id_kk)?->first();
+        $kepalakeluarga = self::kepalaKeluargaDari($penduduk);
         $data           = $penduduk?->toArray();
 
         $data['gol_darah']       = $penduduk->golongan_darah;
