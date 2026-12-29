@@ -39,8 +39,7 @@ defined('BASEPATH') || exit('No direct script access allowed');
 
 Route::group('layanan-mandiri', ['namespace' => 'fmandiri'], static function (): void {
     Route::get('/', static function (): void {
-        // Rute anjungan.index hanya ada bila modul Anjungan terpasang.
-        redirect(class_exists(\Modules\Anjungan\Models\Anjungan::class) ? route('anjungan.index') : ci_route('layanan-mandiri/masuk'));
+        redirect(route('anjungan.index'));
     });
     Route::get('/masuk', 'auth/AuthenticatedSessionController@create')->name('layanan-mandiri.masuk.index');
     Route::post('/cek', 'auth/AuthenticatedSessionController@store')->name('layanan-mandiri.masuk.cek');
