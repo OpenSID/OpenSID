@@ -37,6 +37,7 @@
 
 namespace App\Models;
 
+use App\Services\Module\ModuleManager;
 use App\Traits\ConfigId;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -200,6 +201,10 @@ class Modul extends BaseModel
                         });
                     })
                     ->when(config_item('demo_mode') && in_array(get_domain(APP_URL), WEBSITE_DEMO), static function ($query) {
+                        $query->whereNotIn('slug', ['layanan-pelanggan', 'pendaftaran-kerjasama']);
+                    })
+                    // Halaman kedua menu ini milik add-on Pelanggan; tanpa modulnya klik menu berakhir 404.
+                    ->when(! app(ModuleManager::class)->isInstalled('Pelanggan'), static function ($query) {
                         $query->whereNotIn('slug', ['layanan-pelanggan', 'pendaftaran-kerjasama']);
                     })
                     ->isChild()->isShow()
