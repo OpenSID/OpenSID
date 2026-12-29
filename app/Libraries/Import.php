@@ -200,6 +200,9 @@ class Import
         $this->kodeAsuransi         = array_change_key_case(array_combine(AsuransiEnum::values(), AsuransiEnum::keys()));
     }
 
+    // Kolom yang dikeluarkan Ekspor Penduduk tetapi tidak diproses impor.
+    private const KOLOM_DIABAIKAN = ['no_rtm'];
+
     public function imporExcel($hapus = false)
     {
         try {
@@ -210,6 +213,19 @@ class Import
             $reader = new Reader();
             // $reader->setShouldPreserveEmptyRows(true);
             $reader->open($_FILES['userfile']['tmp_name']);
+
+            // Diperiksa sebelum hapus data, supaya file yang salah tidak mengosongkan penduduk.
+            $adaSheet = false;
+
+            foreach ($reader->getSheetIterator() as $sheet) {
+                $adaSheet = $adaSheet || $sheet->getName() === 'Data Penduduk';
+            }
+
+            if (! $adaSheet) {
+                $reader->close();
+
+                return set_session('error', 'Data penduduk gagal diimpor, sheet "Data Penduduk" tidak ditemukan. Periksa nama sheet pada file.');
+            }
 
             // Pengguna bisa menentukan apakah data penduduk yang ada dihapus dulu
             // atau tidak sebelum melakukan impor
@@ -249,7 +265,7 @@ class Import
                                 $daftarKolom  = $rowData;
 
                                 foreach ($daftarKolom as $kolom) {
-                                    if (! in_array($kolom, self::DAFTAR_KOLOM)) {
+                                    if (! in_array($kolom, [...self::DAFTAR_KOLOM, ...self::KOLOM_DIABAIKAN])) {
                                         return set_session('error', 'Data penduduk gagal diimpor, nama kolom ' . $kolom . ' tidak sesuai.');
                                     }
                                 }
